@@ -59,20 +59,17 @@ const steps: Record<string, { li: HTMLElement[]; bar: HTMLElement; on: number }>
 function step(id: string, i: number, p: number) { const s = steps[id]; s.bar.style.transform = `scaleX(${p})`; if (s.on === i) return; s.on = i; s.bar.closest('.stage')!.classList.toggle('going', i > 0); s.li.forEach((l, k) => { l.classList.toggle('on', k === i); l.classList.toggle('past', k < i); }); }
 step('fulcrum', 0, 0); step('tarash', 0, 0); chapter(0, 0);
 
-// how-I-work: words ink in as you read
-const cr = $('.creed p'); cr.innerHTML = cr.textContent!.split(' ').map(w => `<i>${w}</i>`).join(' ');
 if (!reduced) {
   gsap.from('.h-a .ln,.h-b .ln', { yPercent: 60, opacity: 0, rotateX: -70, transformOrigin: '50% 100%', duration: 1.2, stagger: .1, ease: 'expo.out', delay: .15 });
   gsap.to('.h-a', { yPercent: -70, ease: 'none', scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true } });
   $$('.split .txt,.work-head').forEach(t => gsap.from(t.children, { y: 70, opacity: 0, duration: .9, stagger: .07, ease: 'expo.out', scrollTrigger: { trigger: t, start: 'top 66%' } }));
-  $$('.stage').forEach(s => gsap.fromTo($('.pin', s), { '--ci': '4vw', '--cr': '40px' }, { '--ci': '0vw', '--cr': '0px', ease: 'none', scrollTrigger: { trigger: s, start: 'top 90%', end: 'top top', scrub: true } }));
+  $$('.stage').forEach(s => gsap.fromTo($('.pin', s), { '--ci': '3vw', '--cr': '44px' }, { '--ci': '0vw', '--cr': '28px', ease: 'none', scrollTrigger: { trigger: s, start: 'top 90%', end: 'top top', scrub: true } }));
   const cards = $$('.card'); cards.forEach((c, i) => { c.style.setProperty('--k', String(i)); if (i < cards.length - 1) gsap.to(c, { scale: .9 + i * .02, rotateX: -5, ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top bottom', end: 'top 14%', scrub: true, onLeave: () => c.dataset.covered = '1', onEnterBack: () => delete c.dataset.covered } }); });
   $$('.nums dd').forEach(d => { const o = { v: 0 }, n = +d.dataset.n!; gsap.to(o, { v: n, duration: 1.8, ease: 'expo.out', scrollTrigger: { trigger: d, start: 'top 85%' }, onUpdate: () => d.textContent = Math.round(o.v).toLocaleString('en-IN') + d.dataset.s, onStart: () => d.textContent = '0' }); });
   // toolbox: tiles fly in from depth and lock into the grid
   const tl = gsap.timeline({ scrollTrigger: { trigger: '#toolbox', start: 'top 35%', end: 'bottom bottom', scrub: .4 } });
   $$('.tile').forEach((t, i) => { const a = i * 2.4; tl.fromTo(t, { x: Math.cos(a) * innerWidth * .35, y: Math.sin(a) * innerHeight * .5, z: -1500 - (i % 4) * 260, rotateY: i % 2 ? 130 : -130, rotateX: (i % 3 - 1) * 60, opacity: 0 }, { x: 0, y: 0, z: 0, rotateY: 0, rotateX: 0, duration: 1, ease: 'power3.out' }, (i % 5) * .13 + Math.floor(i / 5) * .08).to(t, { opacity: 1, duration: .25, ease: 'none' }, '<'); }); tl.to({}, { duration: .35 });
   tl.fromTo('.grid h2', { scale: 1.25 }, { scale: 1, duration: 1.2, ease: 'power2.out' }, 0);
-  gsap.fromTo('.creed i', { '--o': 0 }, { '--o': 1, stagger: .1, ease: 'none', scrollTrigger: { trigger: '.creed p', start: 'top 78%', end: 'bottom 55%', scrub: true } });
 }
 
 /* ---------- 3D ---------- */
