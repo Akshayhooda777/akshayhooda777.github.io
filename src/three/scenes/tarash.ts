@@ -1,0 +1,63 @@
+import * as THREE from 'three';
+import { C, Panel, at, back, box, clamp, cyl, damp, label, lerp, lights, mat, smooth, wrap } from '../kit';
+import type { StageScene } from '../stages';
+
+/** A video being made: one vertical screen that goes from an idea to a world with a train driving out of it. */
+const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), AMB = '#ffb457';
+type D = (g: CanvasRenderingContext2D, w: number, h: number) => void;
+const sky = (g: CanvasRenderingContext2D, w: number, h: number, a: string, b: string) => { const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, a); l.addColorStop(1, b); g.fillStyle = l; g.beginPath(); g.roundRect(0, 0, w, h, w * .08); g.fill(); g.save(); g.clip(); };
+const posters: D[] = [
+  (g, w, h) => { sky(g, w, h, '#ffcf7a', '#ff7043'); g.fillStyle = '#fff3d6'; g.beginPath(); g.arc(w * .68, h * .3, w * .14, 0, 7); g.fill(); g.fillStyle = '#7a2f1c'; g.beginPath(); g.moveTo(0, h); g.lineTo(w * .45, h * .42); g.lineTo(w * .95, h); g.fill(); g.fillStyle = '#a5432a'; g.beginPath(); g.moveTo(w * .45, h * .42); g.lineTo(w * .95, h); g.lineTo(w * .6, h); g.fill(); g.restore(); },
+  (g, w, h) => { sky(g, w, h, '#122a63', '#5b7bff'); g.fillStyle = '#fff'; for (let i = 0; i < 30; i++) g.fillRect((i * 73 % 97) / 97 * w, (i * 41 % 89) / 89 * h, 3, 3); g.fillStyle = '#eef'; g.beginPath(); g.moveTo(w * .5, h * .18); g.quadraticCurveTo(w * .7, h * .4, w * .62, h * .66); g.lineTo(w * .38, h * .66); g.quadraticCurveTo(w * .3, h * .4, w * .5, h * .18); g.fill(); g.fillStyle = C.orange; g.beginPath(); g.moveTo(w * .42, h * .67); g.lineTo(w * .5, h * .88); g.lineTo(w * .58, h * .67); g.fill(); g.restore(); },
+  (g, w, h) => { sky(g, w, h, '#bfe6ff', '#fff1cf'); g.fillStyle = '#c86b4a'; g.fillRect(w * .16, h * .52, w * .68, h * .48); g.fillStyle = '#e0855f'; for (const x of [.16, .43, .7]) { g.fillRect(w * x, h * .38, w * .14, h * .62); g.beginPath(); g.arc(w * (x + .07), h * .38, w * .07, Math.PI, 0); g.fill(); } g.fillStyle = '#5b2a1c'; g.beginPath(); g.roundRect(w * .4, h * .72, w * .2, h * .3, [w * .1, w * .1, 0, 0]); g.fill(); g.restore(); },
+  (g, w, h) => { sky(g, w, h, '#ffd66b', '#ffb03a'); g.fillStyle = C.ink; g.beginPath(); g.arc(w * .5, h * .5, w * .3, 0, 7); g.fill(); g.fillStyle = '#ffd66b'; for (let i = 0; i < 8; i++) { g.save(); g.translate(w * .5, h * .5); g.rotate(i * Math.PI / 4); g.fillRect(-w * .05, -w * .4, w * .1, w * .14); g.restore(); } g.fillStyle = '#ffb03a'; g.beginPath(); g.arc(w * .5, h * .5, w * .13, 0, 7); g.fill(); g.restore(); },
+];
+export function tarash(): StageScene {
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(32, 1, .1, 40); scene.background = new THREE.Color('#120a08'); scene.fog = new THREE.Fog('#120a08', 7, 13);
+  const key = lights(scene, 2.2, 1024, 3), beam = new THREE.PointLight(AMB, 30, 9); at(beam, 1.8, 2, 2.4); scene.add(beam);
+  // the reel of past videos
+  const reel = new THREE.Group(); scene.add(reel); const cards = Array.from({ length: 18 }, (_, i) => { const p = new Panel(.9, 1.6, 420); p.draw('p' + i, posters[i % 4]); p.mesh.material.side = THREE.DoubleSide; p.mesh.material.color.set('#8a7a72'); reel.add(p.mesh); return p.mesh; });
+  const set = new THREE.Group(); scene.add(set);
+  const W = 1.24, H = 2.2, screens = [0, -1, 1].map(i => { const g = new THREE.Group(); g.add(box(W + .1, H + .1, .1, '#241a18', .1)); const p = new Panel(W, H, i ? 520 : 960); at(p.mesh, 0, 0, .056); g.add(p.mesh); set.add(g); return { g, p, i }; }), main = screens[0];
+  screens.slice(1).forEach(({ p, i }) => p.draw('x', posters[i < 0 ? 1 : 2]));
+  // the world inside the screen
+  const world = new THREE.Group(); at(world, 0, -H / 2 + .06, .06); main.g.add(world);
+  const ground = at(box(W - .04, .05, .86, '#c98a4b', .015), 0, .04, .42), hills = [[-.4, .24, .30], [.32, .3, .36], [0, .16, .2]].map(([x, r, h]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12, 0, 7, 0, Math.PI / 2), mat('#a4622f', .9)); m.scale.set(r, h, .05); return at(m, x, .06, .05); });
+  const sun = at(new THREE.Mesh(new THREE.CircleGeometry(.2, 40), new THREE.MeshBasicMaterial({ color: '#fff0c4' })), .24, 1.02, .02); world.add(ground, ...hills, sun);
+  const rails = [-.1, .1].map(x => at(box(.022, .03, 1.5, '#dfe3ee', .006), x, .1, .72)), sl = new THREE.InstancedMesh(box(.32, .022, .06, '#5a3826', .006).geometry, mat('#5a3826', .8), 13); for (let i = 0; i < 13; i++) sl.setMatrixAt(i, M4.makeTranslation(0, .078, .06 + i * .115)); sl.castShadow = true;
+  const track = new THREE.Group(); track.add(...rails, sl); world.add(track);
+  const train = new THREE.Group(); train.add(at(box(.34, .4, .62, C.orange, .06), 0, .33), at(box(.35, .06, .63, '#ffffff', .02), 0, .24), at(box(.26, .13, .03, C.ink, .02), 0, .43, .31), at(box(.36, .05, .64, C.ink, .015), 0, .55)); for (const x of [-.1, .1]) { const l = cyl(.03, .02, mat('#fff3c4', .3, 0, 1.4), 16); l.rotation.x = Math.PI / 2; train.add(at(l, x, .3, .325)); } for (const x of [-.13, .13]) for (const z of [-.2, .2]) { const w = cyl(.055, .04, '#2b2b33', 20); w.rotation.z = Math.PI / 2; train.add(at(w, x, .115, z)); } world.add(train);
+  const pole = new THREE.Group(); pole.add(at(cyl(.014, .56, '#ffffff', 12), 0, .34), at(box(.09, .2, .06, C.ink, .02), 0, .58)); const lamp = at(new THREE.Mesh(new THREE.SphereGeometry(.028, 16, 10), new THREE.MeshBasicMaterial({ color: '#46d08a' })), 0, .54, .035); pole.add(lamp); at(pole, .42, 0, .5); world.add(pole);
+  const tree = (x: number, z: number, s: number) => { const g = new THREE.Group(); g.add(at(cyl(.018, .16, '#5a3826', 8), 0, .12)); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(.1 - i * .015, 1), mat('#5f8f3a', .8)); m.castShadow = true; g.add(at(m, Math.sin(i * 2) * .04, .24 + i * .07, Math.cos(i * 2) * .03)); } g.scale.setScalar(s); at(g, x, .04, z); world.add(g); return g; }; const trees = [tree(-.42, .5, 1.1), tree(-.36, .2, .8), tree(.42, .22, .7)];
+  const chips = [['Thumbnail', C.yellow], ['Title', '#ffffff'], ['Tags', C.violet], ['Queued', '#46d08a']].map(([s, c]) => { const l = label(s, c, C.ink, .22); set.add(l); return l; });
+  const aim = new THREE.Vector3(), tmp = new THREE.Vector3(), frame = new THREE.Group(); scene.add(frame);   // viewfinder corners
+  for (const x of [-1, 1]) for (const y of [-1, 1]) { const m = new THREE.MeshBasicMaterial({ color: '#ffffff' }); frame.add(at(new THREE.Mesh(new THREE.PlaneGeometry(.13, .014), m), x * .435, y * .36), at(new THREE.Mesh(new THREE.PlaneGeometry(.014, .13), m), x * .5, y * .295)); }
+  const rec = at(new THREE.Mesh(new THREE.CircleGeometry(.022, 20), new THREE.MeshBasicMaterial({ color: '#ff3b2e' })), -.43, .28); frame.add(rec);
+  const lines = ['Why are there stones under every railway track?', 'They look like leftovers. They are not.', 'Take them away and the rails start to move.', 'The stones are the part that holds the train.'], tags = ['HOOK', 'TURN', 'STAKES', 'PAYOFF']; let sp = 0;
+
+  return { scene, camera, n: 6, update(t, dt, p, w, h) {
+    const pos = clamp(p * 7 - .5, 0, 5.6); sp = damp(sp, pos, 7, dt); const wide = w > h * 1.05, S5 = smooth(sp, 4.55, 5), DIR = smooth(sp, 3.55, 3.95) * (1 - smooth(sp, 4.4, 4.75)), W4 = smooth(sp, 2.6, 3.15);
+    const z = wide ? 6.1 : 10; camera.position.set(Math.sin(t * .3) * .16 + lerp(.4, -.2, clamp(sp / 4, 0, 1)), .15 + W4 * .35, z - W4 * .55 + S5 * .9); { // directing: three push-ins, train, signal, whole scene, with eased holds
+      const c = (t * .42) % 3, i = Math.floor(c), h0 = [[.0, -.72, .95], [.42, -.50, .55], [.10, -.36, .30]], a = h0[i], b2 = h0[(i + 1) % 3], e = smooth(c - i, .72, 1); aim.set(lerp(a[0], b2[0], e), lerp(a[1], b2[1], e), lerp(a[2], b2[2], e));
+      const near = (wide ? 3.1 : 5.4) + Math.sin(t * .8) * .12; camera.position.lerp(tmp.set(aim.x * 1.1 + .25, aim.y + .25, near), DIR); aim.multiplyScalar(DIR); }
+    const fog = scene.fog as THREE.Fog; fog.near = z + .9; fog.far = z + 6.9; frame.visible = DIR > .02; frame.position.copy(aim); frame.position.z += .55; frame.quaternion.copy(camera.quaternion); frame.scale.setScalar(.8 + .2 * DIR + Math.sin(t * 2) * .01);
+    camera.lookAt(aim); if (wide) camera.setViewOffset(w, h, -w * .17, 0, w, h); else camera.setViewOffset(w, h, 0, h * .06, w, h); key.position.set(-2.4, 3.6, 4);
+    cards.forEach((c, i) => { const a = (i / cards.length) * Math.PI * 2 + t * .05 + sp * .55; c.position.set(Math.sin(a) * 3.9, Math.sin(a * 2 + 1) * .5 + .15, Math.cos(a) * 3 - 3.6); c.rotation.set(0, a, Math.sin(a) * .1); });
+    main.g.rotation.set(0, lerp(-.42, .30, clamp(sp / 3, 0, 1)) * (1 - S5 * .6) + Math.sin(t * .6) * .04, 0); main.g.position.set(0, Math.sin(t * .9) * .02, S5 * .1);
+    screens.slice(1).forEach(({ g, i }) => { const e = back(S5 * 1.6 - (i > 0 ? .3 : 0)); g.position.set(i * 1.5 * clamp(e, 0, 1.1), 0, -.55); g.rotation.y = -i * .32; g.scale.setScalar(Math.max(.001, .84 * clamp(e, 0, 1.05))); });
+    // screen contents, by stage
+    const s = Math.round(sp), beat = Math.floor(t * 10); const topic = Math.min(1, smooth(sp, -.2, .5) + .001);
+    main.p.draw(s === 0 ? 'a' + Math.floor(t * 1.2) % 4 : s === 1 ? 'b' + Math.floor(clamp((sp - .55) * 60, 0, 48)) : s === 2 ? 'c' + beat : 'd' + (S5 > .5 ? 'z' : Math.floor(t * 1.1) % 4), (g, w, h) => {
+      const bg = s >= 3; g.fillStyle = bg ? '#ffd9a0' : '#fff6ea'; g.beginPath(); g.roundRect(0, 0, w, h, 46); g.fill(); if (bg) { g.save(); g.clip(); const l = g.createLinearGradient(0, 0, 0, h); l.addColorStop(0, '#ff9d57'); l.addColorStop(.7, '#ffe3ae'); g.fillStyle = l; g.fillRect(0, 0, w, h); g.restore(); }
+      g.fillStyle = C.ink; g.textBaseline = 'alphabetic';
+      if (s === 0) { const k = Math.floor(t * 1.2) % 4; ['Railway stones', 'A bold king', 'Why bridges hum', 'How lifts think'].forEach((x, i) => { g.fillStyle = i === (k === 3 ? 0 : k) ? C.orange : '#f0e2cf'; g.beginPath(); g.roundRect(36, 210 + i * 128, w - 72, 104, 28); g.fill(); g.fillStyle = C.ink; g.font = "600 36px 'Geist Variable'"; g.fillText(x, 66, 274 + i * 128); }); g.font = "62px 'Anton'"; g.fillText('TOPICS', 36, 136); }
+      else if (s === 1) { let n = Math.floor(clamp((sp - .55) * 60, 0, 48)) * 4; g.font = "62px 'Anton'"; g.fillText('SCRIPT', 36, 136); lines.forEach((x, i) => { const y = 214 + i * 176, q = x.slice(0, Math.max(0, n)); n -= x.length; if (!q) return; g.fillStyle = C.orange; g.font = "28px 'Anton'"; g.fillText(tags[i], 36, y); g.fillStyle = C.ink; g.font = "600 33px 'Geist Variable'"; wrap(g, q, 36, y + 44, w - 72, 42); }); }
+      else if (s === 2) { g.font = "62px 'Anton'"; g.fillText('VOICE', 36, 136); for (let i = 0; i < 22; i++) { const a = 40 + 150 * Math.abs(Math.sin(i * .9 + beat * .35) * Math.sin(i * .37 + beat * .13)); g.fillStyle = i / 22 < (beat % 40) / 40 ? C.orange : '#e2d2bd'; g.beginPath(); g.roundRect(36 + i * (w - 72) / 22, 400 - a / 2, 12, a, 6); g.fill(); } const ws = 'The stones are the part that holds the train'.split(' '), on = Math.floor((beat % 40) / 40 * ws.length); let x = 36, y = 620; g.font = "50px 'Anton'"; ws.forEach((q, i) => { q = q.toUpperCase(); const m = g.measureText(q).width; if (x + m > w - 36) { x = 36; y += 70; } g.fillStyle = i === on ? C.orange : i < on ? C.ink : '#d9c9b4'; g.fillText(q, x, y); x += m + 16; }); }
+      else { const c = ['WHY ARE THERE', 'STONES UNDER', 'EVERY RAILWAY', 'TRACK?']; g.textAlign = 'center'; g.font = `${S5 > .5 ? 84 : 72}px 'Anton'`; g.fillStyle = C.ink; if (S5 > .5) { g.fillText('WHY STONES', w / 2, 150); g.fillStyle = '#b3260f'; g.fillText('MATTER', w / 2, 244); } else g.fillText(c[Math.floor(t * 1.1) % 4], w / 2, 150); g.textAlign = 'left'; }
+    }); void topic;
+    world.visible = W4 > .01; world.scale.set(1, Math.max(.001, back(W4)), Math.max(.001, W4)); trees.forEach((g, i) => g.scale.setScalar(Math.max(.001, back(W4 * 2 - .9 - i * .15)))); pole.scale.y = Math.max(.001, back(W4 * 2 - 1)); track.scale.z = Math.max(.001, smooth(W4, .3, 1)); hills.forEach((m, i) => { m.scale.y = [.30, .36, .2][i] * Math.max(.001, back(W4 * 2 - .5 - i * .1)); });
+    train.position.set(0, 0, lerp(.1, 1.08, .5 - .5 * Math.cos(t * .7)) * smooth(W4, .5, 1)); train.position.y = Math.sin(t * 16) * .003; train.scale.setScalar(Math.max(.001, back(W4 * 2 - .7))); (lamp.material as THREE.MeshBasicMaterial).color.set(Math.sin(t * .7) > 0 ? '#46d08a' : '#ff4a3a');
+    rec.visible = t % 1 > .4; chips.forEach((l, i) => { const e = back(S5 * 2 - .6 - i * .2), sx = i % 2 ? 1 : -1; l.position.set(sx * (.92 + (i > 1 ? .12 : 0)), i < 2 ? .82 : -.72, .62 + Math.sin(t * 1.2 + i) * .04); l.scale.setScalar(Math.max(.001, e)); });
+    void V; void Q; void S;
+  } };
+}
