@@ -1,0 +1,86 @@
+/** Every fact on the site lives here. Each metric is tied to the employer it was achieved at. */
+export interface Job { id: string; company: string; role: string; when: string; year: string; color: string; ink: string; lead: string; points: string[]; stack: string }
+export const journey: Job[] = [
+  { id: 'nownow', company: 'NowNow / Sarotech', role: 'Intern, then Junior Software Developer', when: 'Apr 2022 – Jan 2024', year: '2022', color: '#ffcb2e', ink: '#15161c',
+    lead: 'Fintech. My first production systems.',
+    points: ['Moved monolithic schedulers to AWS SQS. Tasks ran 50% faster.', 'Built HMAC/RSA token validation for 10+ external biller integrations.', 'Tuned APIs and notifications while transactions grew 25% quarter on quarter.'],
+    stack: 'Java, Spring Boot, AWS SQS, Lambda, MySQL, Redis, Kafka' },
+  { id: 'fastlane', company: 'FastLane Automotive', role: 'Software Developer', when: 'Jan 2024 – Aug 2024', year: '2024', color: '#ff7043', ink: '#15161c',
+    lead: 'An HRM portal, built with Spring Boot.',
+    points: ['Batch processing cut manual operations work by 25%.', 'Kafka-based sync kept management dashboards up to date.'],
+    stack: 'Java, Spring Boot, AWS Lambda, PostgreSQL, Kafka, Redis' },
+  { id: 'cars24', company: 'CARS24', role: 'Software Development Engineer', when: 'Aug 2024 – Jun 2025', year: '2024', color: '#efe6d2', ink: '#15161c',
+    lead: 'I worked on the Trip Service and its dynamic pricing engine.',
+    points: ['Real-time dynamic pricing at 12K+ requests a minute.', 'Apple Pay and Noon Payments at 150+ TPS, 99.7% payment success.', 'Geofencing and routing on Google Maps, Mappable and Ola Maps.'],
+    stack: 'Java, Spring Boot, Python, AWS, GCP, Redis, Kafka, MongoDB, PostgreSQL' },
+  { id: 'statusneo', company: 'StatusNeo', role: 'Software Engineer', when: 'Jul 2025 – Jan 2026', year: '2025', color: '#b9a5ff', ink: '#15161c',
+    lead: 'Microservices for the SAIB Employee App, and my first MCP tools.',
+    points: ['Cut tail latency by 22%, with no breaking API changes.', 'OTP sign-in and notifications on JWT, Redis and Kafka.', 'MCP tools that let LLMs reach the app’s services securely.'],
+    stack: 'Java 21, Spring Boot, Python, MCP, MongoDB, Kafka, Redis, AWS, GCP' },
+  { id: 'peoplestrong', company: 'PeopleStrong', role: 'SDE-2, GenAI & Backend Engineer', when: 'Jun 2026 – Present', year: '2026', color: '#2743ff', ink: '#ffffff',
+    lead: 'I designed and built Fulcrum, now live in production.',
+    points: ['One chat that completes real HR work for employees, recruiters and admins.', '1,300+ AI tools generated from the products’ own frontend code.', 'RAG over HR policies, and OCR checks on onboarding documents.'],
+    stack: 'Java 21, Spring Boot, TypeScript, Node.js, Python, LangGraph, Langfuse, MCP' },
+];
+
+export type Role = 'employee' | 'recruiter' | 'admin';
+export const roles: Record<Role, { label: string; ask: string; parts: string[]; tools: [string, boolean][]; answer: string; can: string }> = {
+  employee: { label: 'Employee', ask: 'Apply sick leave for tomorrow', parts: ['intent: apply leave', 'type: sick', 'date: tomorrow'],
+    tools: [['Apply leave', true], ['Submit claim', true], ['Open a job', false], ['Edit leave policy', false]], answer: 'Done. Sick leave for tomorrow is with your manager.', can: 'Leave, claims, tax declarations' },
+  recruiter: { label: 'Recruiter', ask: 'Move this candidate to the interview round', parts: ['intent: change stage', 'who: this candidate', 'stage: interview'],
+    tools: [['Change stage', true], ['Open a job', true], ['Edit leave policy', false], ['Submit claim', false]], answer: 'Done. The candidate is now in the interview round.', can: 'Jobs, candidates, hiring stages' },
+  admin: { label: 'Admin', ask: 'Add a new leave type for the Pune office', parts: ['intent: create leave type', 'scope: Pune office', 'needs: a name, a limit'],
+    tools: [['Edit leave policy', true], ['Set up location', true], ['Change stage', false], ['Submit claim', false]], answer: 'Done. The new leave type is saved for Pune.', can: 'Policies, locations, product setup' },
+};
+
+export interface Project { id: string; name: string; tag: string; line: string; mine: string; problem: string; architecture: string[]; hard: [string, string][]; results: [string, string][]; tech: string }
+export const projects: Record<string, Project> = {
+  fulcrum: { id: 'fulcrum', name: 'Fulcrum', tag: 'PeopleStrong · Live in production',
+    line: 'An AI agent platform that finishes HR work through one chat.',
+    problem: 'HR software spreads simple jobs over many screens. Applying for leave, filing a claim or setting up a policy each means knowing where to click. A chatbot that only answers questions does not fix that. It has to do the work, safely, as the person who asked.',
+    mine: 'I designed and built the platform: the code analyzer, the MCP server, the authorization model, the chat host, the Java services behind it, and the tracing.',
+    architecture: ['An analyzer reads each portal’s frontend repository (Angular, JSF) and generates a tool for each action it finds.', 'An MCP server exposes those tools to the assistant.', 'Tool-level authorization decides what each employee, recruiter or admin can call.', 'Java and Spring Boot services run the change with conflict checks and rollback.', 'Langfuse traces every chat turn, with personal data masked.'],
+    hard: [['Too many tools for one model', 'With 1,300+ tools, the model cannot see them all. Each turn gets a short, ranked list instead.'], ['Writes must be safe', 'The user sees a preview and confirms. Retries never apply a change twice, and the saved data is read back to verify it.'], ['The model is not trusted with access', 'It never sees credentials. It can only choose from tools the user is already allowed to use.']],
+    results: [['1,300+', 'tools across Employee, Recruit and Admin'], ['~4,000', 'unit tests, plus live-chat accuracy testing'], ['Live', 'in production']],
+    tech: 'Java 21, Spring Boot, TypeScript, Node.js, Python, LangGraph, MCP, Langfuse, Playwright, SQL Server, MongoDB' },
+  tarash: { id: 'tarash', name: 'Tarash', tag: 'My own product · Built solo · In development',
+    line: 'An autopilot that turns a page’s niche into finished, animated short videos. Designed and built by me, alone.',
+    problem: 'Running a video page means doing the same loop every day: find a topic, write it, voice it, animate it, package it. Most tools automate one step and leave the hard part, a story people watch to the end, to you.',
+    mine: 'Everything. Product, script engine, rendering pipeline, dashboard and testing. I run it on three channels of my own before opening it to customers.',
+    architecture: ['A topic finder looks for subjects that fit each page and are already interesting to its audience.', 'A script engine (Claude) writes one idea with a hook, turns and a payoff.', 'Voice is made first. Its word timings drive every cut and camera move.', 'Scenes are 3D worlds drawn in code, so any topic can get its own set.', 'Each video ends with a thumbnail, a search-friendly title and tags, queued per page.'],
+    hard: [['Any topic, no fixed library', 'Objects and scenes are made from each script, not picked from a stock set.'], ['Holding attention', 'I measured camera moves, cuts and pauses in videos that hold viewers, then built those limits into the engine.'], ['Cartoon first, then 3D', 'The first engine was 2D. Viewers told me the videos were hard to follow, so I rebuilt it around 3D scenes and one clear idea per video.'], ['Cost', 'It renders locally with free and open tools, so a video has almost no running cost.']],
+    results: [['Solo', 'product, engine and dashboard'], ['End to end', 'topic to finished video in one workflow'], ['3', 'of my own channels as the test bed']],
+    tech: 'Claude, Three.js, Blender, text-to-speech, speech alignment, local rendering on Apple silicon' },
+  trip: { id: 'trip', name: 'Trip Service', tag: 'CARS24 · Dynamic pricing',
+    line: 'A project at CARS24 for rides in the UAE, built around a dynamic pricing engine.',
+    problem: 'A ride has to be priced, paid for and assigned in seconds, while demand, traffic and driver positions keep changing.',
+    mine: 'I owned the Trip Service: the core backend, the pricing engine, both payment integrations and the geofencing logic.',
+    architecture: ['Trip Service in Java and Spring Boot at the centre.', 'A pricing engine that applies demand-based surge in real time.', 'Apple Pay and Noon Payments behind one checkout flow.', 'Geofencing and routes over Google Maps, Mappable and Ola Maps.', 'Redis caching, with Kafka events for fault tolerance.'],
+    hard: [['Price changes under load', 'Quotes are computed in real time at 12K+ requests a minute.'], ['Checkout concurrency', 'I tuned the payment path to hold 150+ transactions a second.'], ['Three map providers', 'Google Maps, Mappable and Ola Maps all feed the same geofencing and driver assignment logic.']],
+    results: [['12K+', 'pricing requests a minute'], ['150+ TPS', 'at checkout'], ['99.7%', 'payment success rate']],
+    tech: 'Java, Spring Boot, Python, AWS, GCP, Redis, Kafka, MongoDB, PostgreSQL' },
+  saib: { id: 'saib', name: 'SAIB Employee App', tag: 'StatusNeo · Microservices',
+    line: 'HR microservices, secure sign-in, and tools an LLM can safely call.',
+    problem: 'Employees needed one app for core HR workflows, with services that stay fast and never break the clients already using them.',
+    mine: 'I built Java 21 microservices, the OTP authentication and notification services, and the MCP tools on top of them.',
+    architecture: ['Java 21 and Spring Boot microservices per HR workflow.', 'OTP authentication with JWT and Redis.', 'Notifications sent through Kafka.', 'MCP tools that give LLMs controlled access to services and data.'],
+    hard: [['The slowest requests', 'I worked on the tail, not the average, and brought it down 22%.'], ['Changing APIs in use', 'Contracts stayed backward compatible across services.']],
+    results: [['22%', 'lower tail latency'], ['OTP + JWT', 'sign-in and notifications'], ['MCP', 'tools for employee workflows']],
+    tech: 'Java 21, Spring Boot, Python, MCP, MongoDB, Kafka, Redis, AWS, GCP' },
+  queue: { id: 'queue', name: 'From schedulers to queues', tag: 'NowNow · Fintech',
+    line: 'Breaking up a monolith’s scheduled jobs so payments work could scale.',
+    problem: 'Scheduled jobs ran inside one application. They competed for the same resources, and one slow task held up the rest.',
+    mine: 'I moved the schedulers to AWS SQS and built the token validation for partner billers.',
+    architecture: ['Jobs leave the monolith as messages on AWS SQS.', 'Independent workers pick them up and scale separately.', 'HMAC and RSA validation checks every partner request.'],
+    hard: [['Decoupling the jobs', 'Each scheduler had to come out of the monolith and run on its own.'], ['Every partner is different', '10+ billers, each with its own token rules, behind one validation layer.']],
+    results: [['50%', 'faster task execution'], ['10+', 'biller integrations secured'], ['25%', 'quarterly transaction growth I contributed to']],
+    tech: 'Java, Spring Boot, AWS SQS, AWS Lambda, MySQL, Redis, Kafka' },
+};
+
+/** [name, where it was used, background, ink] */
+export const toolbox: [string, string, string, string][] = [
+  ['Java 21', 'My main language since 2022', '#ff7043', '#15161c'], ['Spring Boot', 'In every job so far', '#15161c', '#ffffff'], ['MCP', 'Fulcrum’s 1,300+ tools', '#2743ff', '#ffffff'],
+  ['Kafka', 'Notifications and service events', '#ffcb2e', '#15161c'], ['LangGraph', 'Agent workflows at PeopleStrong', '#b9a5ff', '#15161c'], ['Redis', 'OTP sign-in and caching', '#efe6d2', '#15161c'],
+  ['Python', 'FastAPI and MCP servers', '#b9a5ff', '#15161c'], ['AWS', 'SQS, Lambda, EC2, S3', '#efe6d2', '#15161c'], ['Langfuse', 'Traces for every AI chat turn', '#15161c', '#ffffff'],
+  ['RAG', 'Answers from HR policies', '#ffcb2e', '#15161c'], ['MongoDB', 'Plus PostgreSQL, MySQL, SQL Server', '#2743ff', '#ffffff'], ['TypeScript', 'Fulcrum’s host, and this site', '#ff7043', '#15161c'],
+];
